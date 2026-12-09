@@ -1,4 +1,3 @@
-https://github.com/littlesunnyday879/new-xiaoan.apk/new/main
 name: build-apk
 
 on: [push, workflow_dispatch]
