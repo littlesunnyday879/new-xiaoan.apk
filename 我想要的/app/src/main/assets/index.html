@@ -1,0 +1,1434 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1D6B58">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>小安陪护 · 养老陪护机器人</title>
+<style>
+:root{
+  --app:#F7F4EE; --card:#fff; --ink:#1E2A27; --muted:#6C7B76; --line:#E9E4DA;
+  --brand:#1D6B58; --brand2:#2E8C72; --soft:#E4F0EB; --accent:#E07A2F;
+  --danger:#D0452F; --warn:#C98A22; --ok:#2E8C72;
+  --sh:0 4px 18px rgba(30,42,39,.06);
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{
+  margin:0;overflow:hidden;background:#E9E4DA;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans SC",sans-serif;
+  -webkit-font-smoothing:antialiased;font-size:15px;
+}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer}
+input{font:inherit}
+svg{display:block}
+.ico{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.app{
+  position:relative;width:100%;height:100dvh;
+  background:var(--app);display:flex;flex-direction:column;overflow:hidden;isolation:isolate;
+}
+
+/* ---------- 顶部 ---------- */
+.topbar{display:flex;align-items:center;gap:10px;padding:calc(env(safe-area-inset-top) + 14px) 16px 10px}
+.brand{display:flex;align-items:center;gap:10px;flex:1;min-width:0}
+.logo{width:38px;height:38px;border-radius:13px;background:linear-gradient(150deg,var(--brand2),var(--brand));
+  color:#fff;display:grid;place-items:center;font-weight:800;font-size:17px;box-shadow:0 6px 14px rgba(29,107,88,.3)}
+.brand b{display:block;font-size:16px;letter-spacing:.3px}
+.brand small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.ghost-btn{border:1px solid var(--line);background:#fff;border-radius:999px;padding:8px 13px;font-size:12.5px;
+  font-weight:600;color:#3C4A46;box-shadow:0 2px 6px rgba(30,42,39,.05)}
+.ghost-btn:active{transform:scale(.97)}
+
+.statusbar{display:flex;align-items:center;gap:8px;padding:0 18px 10px;font-size:11.5px;color:var(--muted);
+  border-bottom:1px solid rgba(30,42,39,.05)}
+.dot{width:6px;height:6px;border-radius:50%;background:var(--ok);box-shadow:0 0 0 3px rgba(46,140,114,.14);flex:none}
+.dot.bad{background:var(--danger);box-shadow:0 0 0 3px rgba(208,69,47,.16);animation:blink 1.4s infinite}
+@keyframes blink{50%{opacity:.35}}
+.sep{width:1px;height:10px;background:var(--line)}
+.battery{position:relative;width:26px;height:13px;border:1.6px solid #9AA8A3;border-radius:4px;flex:none}
+.battery::after{content:"";position:absolute;right:-4px;top:3.5px;width:2.5px;height:4px;border-radius:0 2px 2px 0;background:#9AA8A3}
+.battery i{position:absolute;left:1.5px;top:1.5px;bottom:1.5px;width:60%;border-radius:2px;background:var(--ok);transition:width .4s,background .4s}
+.battery i.low{background:var(--danger)}
+.statusbar .spacer{flex:1}
+
+/* ---------- 视图 ---------- */
+.views{position:relative;flex:1;overflow:hidden}
+.view{position:absolute;inset:0;overflow-y:auto;padding:14px 14px 28px;display:none;scrollbar-width:none;
+  -webkit-overflow-scrolling:touch}
+.view::-webkit-scrollbar{display:none}
+.view.on{display:block;animation:fade .28s ease both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}}
+
+.card{background:var(--card);border-radius:20px;padding:16px;box-shadow:var(--sh);border:1px solid rgba(30,42,39,.045);
+  margin-bottom:12px}
+.card-head{display:flex;align-items:center;gap:10px;margin-bottom:12px}
+.card-head .ico-wrap{width:34px;height:34px;border-radius:11px;background:var(--soft);color:var(--brand);
+  display:grid;place-items:center;flex:none}
+.card-head .ico-wrap.amber{background:#FBEEE0;color:#B26520}
+.card-head .ico-wrap.red{background:#FBE7E3;color:var(--danger)}
+.card-head .txt{flex:1;min-width:0}
+.card-head b{display:block;font-size:15px;letter-spacing:.2px}
+.card-head small{display:block;font-size:11.5px;color:var(--muted);margin-top:2px}
+.chip{font-size:11px;font-weight:700;padding:4px 9px;border-radius:999px;background:#F1EEE7;color:#6C7B76;white-space:nowrap}
+.chip.ok{background:#E4F0EB;color:var(--brand)}
+.chip.warn{background:#FBEEE0;color:#A9601C}
+.chip.bad{background:#FBE4E0;color:var(--danger)}
+
+/* 老人端 */
+.hero{display:flex;gap:14px;align-items:center;background:linear-gradient(135deg,#E9F3EE 0%,#FAF4E8 100%);
+  border:1px solid #EDE7DA}
+.avatar{position:relative;width:76px;height:76px;flex:none;display:grid;place-items:center}
+.avatar .ring{position:absolute;inset:-2px;border:1.5px solid rgba(29,107,88,.22);border-radius:50%;
+  animation:ripple 3.4s ease-out infinite}
+.avatar .ring.r2{animation-delay:1.7s}
+@keyframes ripple{0%{transform:scale(.82);opacity:.9}100%{transform:scale(1.35);opacity:0}}
+.bot{width:58px;height:58px;border-radius:19px;background:linear-gradient(160deg,#fff,#E7F0EC);
+  border:2px solid #fff;box-shadow:0 8px 18px rgba(29,107,88,.16);position:relative;
+  display:flex;align-items:center;justify-content:center;gap:9px;padding-top:4px}
+.bot .eye{width:7px;height:9px;border-radius:4px;background:#1E2A27;animation:eyeblink 4.6s infinite}
+@keyframes eyeblink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.12)}}
+.bot::after{content:"";position:absolute;bottom:13px;left:50%;transform:translateX(-50%);
+  width:16px;height:5px;border-radius:0 0 8px 8px;background:var(--brand2);opacity:.85}
+.bot .antenna{position:absolute;top:-9px;left:50%;transform:translateX(-50%);width:2px;height:9px;background:#BFD3CB}
+.bot .antenna::after{content:"";position:absolute;top:-5px;left:-3px;width:8px;height:8px;border-radius:50%;
+  background:var(--accent);box-shadow:0 0 8px rgba(224,122,47,.7)}
+.hero-copy{flex:1;min-width:0}
+.hero-copy h1{margin:0;font-size:19px;letter-spacing:.3px}
+.hero-copy p{margin:5px 0 9px;font-size:13px;color:#5A6A65;line-height:1.5;min-height:38px}
+.mini-btn{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:700;color:var(--brand);
+  background:#fff;border:1px solid #D9E6E0;border-radius:999px;padding:7px 12px}
+.mini-btn .ico{width:15px;height:15px}
+.mini-btn:active{transform:scale(.97)}
+
+.sos{position:relative;width:100%;display:flex;flex-direction:column;align-items:center;gap:3px;padding:16px 14px 15px;
+  border-radius:24px;background:linear-gradient(160deg,#E9583E,#BE3826);color:#fff;margin-bottom:12px;
+  box-shadow:0 14px 26px rgba(190,56,38,.32),inset 0 1px 0 rgba(255,255,255,.24);overflow:hidden}
+.sos::before{content:"";position:absolute;inset:0;border-radius:24px;border:2px solid rgba(255,255,255,.35);
+  animation:sosPulse 2.6s ease-out infinite;pointer-events:none}
+@keyframes sosPulse{0%{transform:scale(1);opacity:.55}70%{transform:scale(1.06);opacity:0}100%{opacity:0}}
+.sos .ico{width:30px;height:30px;stroke-width:1.9}
+.sos b{font-size:19px;letter-spacing:1px}
+.sos small{font-size:11.5px;opacity:.88;letter-spacing:.2px}
+.sos:active{transform:scale(.985)}
+
+.med-list{list-style:none;margin:0;padding:0}
+.med{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px dashed var(--line)}
+.med:first-child{border-top:0}
+.med-time{width:46px;font-size:13px;font-weight:800;color:#3C4A46;font-variant-numeric:tabular-nums}
+.med-main{flex:1;min-width:0}
+.med-main b{display:block;font-size:13.5px}
+.med-main small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.med.done .med-time,.med.done .med-main b{color:#9AA8A3}
+.med-btn{background:var(--brand);color:#fff;font-size:12px;font-weight:700;border-radius:10px;padding:7px 11px}
+.med-btn:active{transform:scale(.96)}
+
+.voice-card{background:linear-gradient(170deg,#fff,#F7FAF8)}
+.chips{display:flex;gap:7px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chips button{flex:none;font-size:12px;font-weight:600;padding:6px 11px;border-radius:999px;background:#F2EFE8;
+  border:1px solid transparent;color:#5C6B66}
+.chips button.on{background:var(--soft);color:var(--brand);border-color:#CFE4DA}
+.said{font-size:14px;line-height:1.55;color:#33423E;background:#F4F7F5;border-radius:14px;padding:11px 13px;
+  margin:11px 0 12px;min-height:46px;border-left:3px solid var(--brand2)}
+.said.typing{color:var(--muted);font-size:13px}
+.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:10px}
+.mic{width:78px;height:78px;border-radius:50%;background:linear-gradient(160deg,var(--brand2),var(--brand));
+  color:#fff;display:grid;place-items:center;box-shadow:0 12px 24px rgba(29,107,88,.32);position:relative;
+  transition:transform .15s}
+.mic .ico{width:30px;height:30px}
+.mic:active{transform:scale(.94)}
+.mic.on{animation:micPulse 1.4s ease-out infinite;background:linear-gradient(160deg,#E9583E,#BE3826);
+  box-shadow:0 12px 24px rgba(190,56,38,.35)}
+@keyframes micPulse{0%{box-shadow:0 0 0 0 rgba(190,56,38,.35)}100%{box-shadow:0 0 0 22px rgba(190,56,38,0)}}
+.mic small{font-size:11px;color:var(--muted);margin-top:2px}
+.wave{display:none;align-items:flex-end;gap:3px;height:20px}
+.wave.on{display:flex}
+.wave i{width:3px;background:var(--brand2);border-radius:2px;animation:bar .9s ease-in-out infinite}
+.wave i:nth-child(2){animation-delay:.1s}.wave i:nth-child(3){animation-delay:.2s}
+.wave i:nth-child(4){animation-delay:.3s}.wave i:nth-child(5){animation-delay:.15s}
+.wave i:nth-child(6){animation-delay:.25s}.wave i:nth-child(7){animation-delay:.05s}
+@keyframes bar{0%,100%{height:5px;opacity:.5}50%{height:18px;opacity:1}}
+
+.row{display:flex;align-items:center;gap:11px;padding:10px 0;border-top:1px solid #F1EDE5}
+.row:first-of-type{border-top:0}
+.row .ico-wrap{width:30px;height:30px;border-radius:10px;background:#F4F7F5;color:var(--brand);display:grid;place-items:center;flex:none}
+.row .ico-wrap .ico{width:17px;height:17px}
+.row-main{flex:1;min-width:0}
+.row-main b{display:block;font-size:13.5px}
+.row-main small{display:block;font-size:11.5px;color:var(--muted);margin-top:1px}
+.hint{font-size:11.5px;color:var(--muted);line-height:1.6;margin:10px 2px 0}
+.section-title{font-size:12px;font-weight:800;letter-spacing:.6px;color:#8B9994;margin:16px 4px 8px}
+
+/* 家属端 */
+.cam{position:relative;aspect-ratio:4/3;border-radius:16px;overflow:hidden;background:#1B2724}
+.scene{position:absolute;inset:0;transition:filter .4s}
+.scene .wall{position:absolute;inset:0 0 40% 0;background:linear-gradient(180deg,#3D504A,#32443F)}
+.scene .floor{position:absolute;inset:60% 0 0 0;background:linear-gradient(180deg,#26332F,#18211F)}
+.scene .win{position:absolute;left:11%;top:13%;width:29%;height:33%;border-radius:4px;
+  background:linear-gradient(160deg,#A6C8BD,#6E9C91);box-shadow:0 0 46px rgba(170,215,203,.3)}
+.scene .win::after{content:"";position:absolute;inset:0;
+  background:linear-gradient(90deg,transparent 47%,rgba(20,30,28,.55) 47% 53%,transparent 53%),
+             linear-gradient(180deg,transparent 47%,rgba(20,30,28,.55) 47% 53%,transparent 53%)}
+.scene .bed{position:absolute;left:6%;bottom:9%;width:44%;height:20%;border-radius:8px;
+  background:linear-gradient(180deg,#4E615A,#374742);box-shadow:0 6px 18px rgba(0,0,0,.4)}
+.scene .bed::after{content:"";position:absolute;left:8%;top:-22%;width:30%;height:26%;border-radius:5px;background:#8FA8A0}
+.scene .plant{position:absolute;right:12%;bottom:14%;width:9%;height:22%;border-radius:6px;
+  background:linear-gradient(180deg,#54705F,#2F4438)}
+.scene .figure{position:absolute;bottom:13%;left:62%;width:23px;height:58px;border-radius:12px 12px 7px 7px;
+  background:linear-gradient(180deg,#C98B5C,#8E5F3D);box-shadow:0 0 26px rgba(0,0,0,.45);
+  transition:left 2.6s ease}
+.scene .figure::before{content:"";position:absolute;top:-13px;left:50%;transform:translateX(-50%);
+  width:17px;height:17px;border-radius:50%;background:#D89A69}
+.cam.ir .scene{filter:grayscale(1) sepia(.35) hue-rotate(55deg) brightness(.72) contrast(1.45)}
+.scan{position:absolute;inset:0;pointer-events:none;
+  background:repeating-linear-gradient(180deg,rgba(255,255,255,.055) 0 1px,transparent 1px 3px)}
+.cam-badges{position:absolute;top:9px;left:9px;display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.badge{display:inline-flex;align-items:center;gap:5px;font-size:10.5px;font-weight:700;color:#fff;
+  background:rgba(12,20,18,.62);backdrop-filter:blur(6px);padding:4px 8px;border-radius:999px;letter-spacing:.3px}
+.badge.live i{width:5px;height:5px;border-radius:50%;background:#F4553A;animation:blink 1.3s infinite}
+.badge.btn{cursor:pointer}
+.cam-hint{position:absolute;left:10px;bottom:9px;font-size:10.5px;color:rgba(255,255,255,.78);
+  background:rgba(12,20,18,.5);padding:4px 8px;border-radius:8px;backdrop-filter:blur(4px)}
+.cam-actions{display:grid;grid-template-columns:1.5fr 1fr 1fr;gap:8px;margin-top:11px}
+.cam-actions button{height:44px;border-radius:13px;background:#F2F0E9;font-size:13px;font-weight:700;
+  display:flex;align-items:center;justify-content:center;gap:6px;color:#3C4A46}
+.cam-actions .talk{background:var(--brand);color:#fff;box-shadow:0 8px 16px rgba(29,107,88,.28)}
+.cam-actions .talk .ico{width:17px;height:17px}
+.cam-actions button:active{transform:scale(.975)}
+.cam-actions .talk.on{background:var(--danger);animation:micPulse 1.3s infinite}
+
+.stat-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-bottom:12px}
+.stat{background:#fff;border-radius:16px;padding:12px 13px;box-shadow:var(--sh);border:1px solid rgba(30,42,39,.045)}
+.stat small{display:block;font-size:11px;color:var(--muted);margin-bottom:5px}
+.stat b{font-size:19px;letter-spacing:.2px;font-variant-numeric:tabular-nums}
+.stat b em{font-size:11.5px;font-style:normal;color:var(--muted);font-weight:600;margin-left:3px}
+
+.push{display:flex;gap:10px;padding:10px 0;border-top:1px solid #F1EDE5}
+.push:first-child{border-top:0;padding-top:0}
+.push .pi{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;flex:none}
+.push .pi .ico{width:16px;height:16px}
+.push .pi.bad{background:#FBE4E0;color:var(--danger)}
+.push .pi.warn{background:#FBEEE0;color:#A9601C}
+.push .pi.ok{background:var(--soft);color:var(--brand)}
+.push-main{flex:1;min-width:0}
+.push-main b{display:block;font-size:13.5px}
+.push-main p{margin:2px 0 0;font-size:11.5px;color:#5C6B66;line-height:1.45}
+.push time{font-size:10.5px;color:#A3AFA9;flex:none;padding-top:2px}
+
+.switch{position:relative;width:44px;height:26px;flex:none;display:block}
+.switch input{position:absolute;opacity:0;width:100%;height:100%;margin:0;cursor:pointer;z-index:2}
+.switch span{position:absolute;inset:0;border-radius:999px;background:#E2DDD2;transition:.25s}
+.switch span::after{content:"";position:absolute;width:20px;height:20px;border-radius:50%;background:#fff;
+  top:3px;left:3px;transition:.25s;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.switch input:checked + span{background:var(--brand2)}
+.switch input:checked + span::after{transform:translateX(18px)}
+
+/* 运维端 */
+.dev-grid{display:grid;grid-template-columns:1fr 1fr;gap:9px 12px;font-size:12.5px}
+.dev-grid div span{display:block;font-size:10.5px;color:var(--muted);margin-bottom:2px}
+.dev-grid div b{font-weight:700;font-variant-numeric:tabular-nums}
+.logs{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;font-size:11px;line-height:1.75;
+  background:#101917;color:#C9D8D3;border-radius:14px;padding:11px 12px;max-height:196px;overflow-y:auto}
+.logs div{display:flex;gap:8px;white-space:nowrap}
+.logs .t{color:#5E736C;flex:none}
+.logs .lv-ok{color:#7BD3AE}.logs .lv-warn{color:#E8B65A}.logs .lv-err{color:#F07A63}
+.logs .lv-info{color:#C9D8D3}
+.logs .m{overflow:hidden;text-overflow:ellipsis}
+.alarm{display:flex;align-items:center;gap:9px;padding:9px 0;border-top:1px solid #F1EDE5;font-size:12.5px}
+.alarm:first-child{border-top:0}
+.alarm .dot{width:7px;height:7px}
+.alarm b{font-weight:700;flex:1}
+.alarm time{font-size:10.5px;color:#A3AFA9}
+.alarm .chip{font-size:10px;padding:3px 7px}
+
+.slider-row{display:flex;align-items:center;gap:10px;padding:7px 0}
+.slider-row label{font-size:12.5px;flex:none;width:74px;color:#3C4A46}
+.slider-row input[type=range]{flex:1;accent-color:var(--brand);height:26px}
+.slider-row output{font-size:11.5px;font-weight:700;color:var(--brand);width:44px;text-align:right;
+  font-variant-numeric:tabular-nums}
+.bar{height:8px;border-radius:999px;background:#EDEAE2;overflow:hidden;margin:9px 0 3px}
+.bar i{display:block;height:100%;width:0;border-radius:999px;
+  background:linear-gradient(90deg,var(--brand2),var(--brand));transition:width .25s}
+.ota-row{display:flex;align-items:center;gap:10px;margin-top:10px}
+.ota-row .grow{flex:1;font-size:11.5px;color:var(--muted)}
+.btn-sm{font-size:12px;font-weight:700;padding:8px 13px;border-radius:11px;background:var(--brand);color:#fff}
+.btn-sm.grey{background:#F1EEE7;color:#3C4A46}
+.btn-sm:active{transform:scale(.97)}
+
+.demo-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.demo-grid button{text-align:left;padding:11px 12px;border-radius:14px;border:1.4px dashed #D6D0C1;
+  background:#FCFAF5;font-size:12.5px;font-weight:700;color:#44524E;line-height:1.35}
+.demo-grid button small{display:block;font-size:10.5px;font-weight:500;color:#98A49F;margin-top:2px}
+.demo-grid button:active{background:#F4F0E7;transform:scale(.985)}
+
+/* 底部导航 */
+.tabbar{display:flex;gap:4px;padding:7px 10px calc(7px + env(safe-area-inset-bottom));
+  background:rgba(255,255,255,.94);backdrop-filter:blur(14px);border-top:1px solid var(--line)}
+.tabbar button{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;padding:7px 0 5px;
+  border-radius:14px;color:#93A19C;font-size:11px;font-weight:700;position:relative}
+.tabbar button .ico{width:21px;height:21px;stroke-width:1.9}
+.tabbar button.on{color:var(--brand);background:var(--soft)}
+.tabbar .nb{position:absolute;top:3px;right:26%;min-width:15px;height:15px;border-radius:999px;
+  background:var(--danger);color:#fff;font-size:9.5px;line-height:15px;text-align:center;padding:0 4px;
+  box-shadow:0 0 0 2px #fff}
+
+/* 浮层 */
+.toast-wrap{position:absolute;left:0;right:0;bottom:calc(84px + env(safe-area-inset-bottom));
+  display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;z-index:60;padding:0 18px}
+.toast{background:rgba(22,32,29,.95);color:#fff;font-size:12.5px;line-height:1.45;padding:10px 15px;
+  border-radius:13px;max-width:100%;box-shadow:0 10px 24px rgba(0,0,0,.28);
+  animation:toastIn .26s cubic-bezier(.2,.9,.2,1) both;text-align:center}
+.toast.bad{background:rgba(180,52,36,.96)}
+.toast.ok{background:rgba(24,92,76,.96)}
+@keyframes toastIn{from{opacity:0;transform:translateY(10px) scale(.97)}}
+
+.sheet-root{position:absolute;inset:0;z-index:70;pointer-events:none}
+.sheet-root .mask{position:absolute;inset:0;background:rgba(12,20,18,.5);backdrop-filter:blur(2px);
+  opacity:0;transition:opacity .25s}
+.sheet-root .sheet{position:absolute;left:0;right:0;bottom:0;background:#fff;border-radius:26px 26px 0 0;
+  padding:9px 18px calc(18px + env(safe-area-inset-bottom));transform:translateY(102%);
+  transition:transform .3s cubic-bezier(.2,.85,.2,1);max-height:88%;overflow-y:auto;
+  box-shadow:0 -12px 40px rgba(0,0,0,.18)}
+.sheet-root.open{pointer-events:auto}
+.sheet-root.open .mask{opacity:1}
+.sheet-root.open .sheet{transform:translateY(0)}
+.sheet-handle{width:38px;height:4px;border-radius:999px;background:#E4DFD4;margin:0 auto 12px}
+.sheet h3{margin:0 0 10px;font-size:17px;letter-spacing:.2px}
+.sheet.danger h3{color:var(--danger)}
+.sheet-body{font-size:13.5px;line-height:1.6;color:#3C4A46}
+.sheet-body p{margin:0 0 9px}
+.sheet-actions{display:flex;gap:9px;margin-top:15px}
+.btn{flex:1;height:48px;border-radius:14px;background:#F1EEE7;color:#3C4A46;font-weight:800;font-size:14.5px;
+  display:flex;align-items:center;justify-content:center;gap:6px}
+.btn.primary{background:var(--brand);color:#fff;box-shadow:0 8px 18px rgba(29,107,88,.25)}
+.btn.bad{background:linear-gradient(160deg,#E9583E,#C0392B);color:#fff;box-shadow:0 8px 18px rgba(192,57,43,.28)}
+.btn:active{transform:scale(.98)}
+
+.call-visual{display:flex;flex-direction:column;align-items:center;gap:10px;padding:6px 0 12px}
+.call-visual .ph{width:66px;height:66px;border-radius:50%;background:var(--soft);color:var(--brand);
+  display:grid;place-items:center;position:relative}
+.call-visual .ph .ico{width:27px;height:27px}
+.call-visual .ph::after{content:"";position:absolute;inset:0;border-radius:50%;border:2px solid rgba(46,140,114,.4);
+  animation:sosPulse 2s ease-out infinite}
+.call-visual b{font-size:16px}
+.call-visual small{font-size:12px;color:var(--muted)}
+.fall-visual{display:flex;align-items:center;justify-content:center;padding:4px 0 10px}
+.radar{width:96px;height:96px;border-radius:50%;border:1.5px solid rgba(208,69,47,.3);position:relative;
+  display:grid;place-items:center}
+.radar::before,.radar::after{content:"";position:absolute;inset:16px;border:1.5px solid rgba(208,69,47,.26);
+  border-radius:50%}
+.radar::after{inset:34px;background:rgba(208,69,47,.16)}
+.radar span{position:relative;z-index:2;font-size:32px;font-weight:800;color:var(--danger);
+  font-variant-numeric:tabular-nums}
+.count-line{text-align:center;font-size:13px;color:#5C6B66;margin-bottom:4px}
+.fall-tip{background:#FBE4E0;color:#A5372A;border-radius:12px;padding:10px 12px;font-size:12.5px;line-height:1.55}
+
+.about-sec{margin-bottom:16px}
+.about-sec h4{margin:0 0 8px;font-size:13px;display:flex;align-items:center;gap:7px}
+.about-sec h4 i{width:6px;height:6px;border-radius:2px;background:var(--brand);display:block}
+.about-sec h4 em{font-style:normal;font-size:10.5px;color:var(--muted);font-weight:500}
+.about-item{display:flex;align-items:center;gap:8px;padding:7px 0;border-top:1px dashed var(--line);font-size:12.5px}
+.about-item:first-of-type{border-top:0}
+.about-item b{font-weight:600;flex:1;color:#33423E}
+.about-item span{font-size:10.5px;color:#8B9994;text-align:right}
+.note{background:#F5F2EA;border-radius:12px;padding:10px 12px;font-size:11.5px;color:#6C7B76;line-height:1.6}
+
+/* ---------- 顶部导航（桌面）与后台抽屉 ---------- */
+.topnav{display:none}
+.top-right{display:flex;align-items:center;gap:8px;flex:none}
+.nb[hidden]{display:none!important}
+.ghost-btn{display:inline-flex;align-items:center;gap:5px}
+.ghost-btn .ico{width:15px;height:15px;flex:none}
+.icon-btn{width:36px;height:36px;border-radius:12px;border:1px solid var(--line);background:#fff;
+  display:grid;place-items:center;color:#44524E;flex:none}
+.icon-btn:active{transform:scale(.96)}
+
+.drawer-root{position:absolute;inset:0;z-index:45;pointer-events:none;
+  visibility:hidden;transition:visibility 0s linear .34s}
+.drawer-root.open{pointer-events:auto;visibility:visible;transition-delay:0s}
+.drawer-mask{position:absolute;inset:0;background:rgba(10,18,16,.42);opacity:0;transition:opacity .25s}
+.drawer-root.open .drawer-mask{opacity:1}
+.drawer{position:absolute;top:0;right:0;bottom:0;width:min(540px,100%);background:var(--app);
+  display:flex;flex-direction:column;transform:translateX(102%);
+  transition:transform .32s cubic-bezier(.2,.85,.2,1);
+  box-shadow:-24px 0 60px rgba(0,0,0,.22);border-left:1px solid var(--line)}
+.drawer-root.open .drawer{transform:translateX(0)}
+.drawer-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px;background:#fff;
+  border-bottom:1px solid var(--line)}
+.drawer-head .txt{flex:1;min-width:0}
+.drawer-head b{display:block;font-size:15px}
+.drawer-head small{display:block;font-size:11px;color:var(--muted);margin-top:2px}
+.drawer-body{flex:1;min-height:0;overflow-y:auto;padding:14px 14px calc(26px + env(safe-area-inset-bottom));
+  scrollbar-width:thin}
+.drawer-body .card:last-of-type{margin-bottom:12px}
+
+@media(min-width:980px){
+  body{background:#E9E4DA}
+  .app{background:#F7F4EE}
+  .topbar{max-width:1240px;margin:0 auto;width:100%;padding:16px 28px 12px;gap:14px;
+    border-bottom:1px solid rgba(30,42,39,.05)}
+  .brand{flex:none}
+  .topnav{display:flex;gap:4px;background:#EDE9E0;padding:4px;border-radius:14px}
+  .topnav button{display:flex;align-items:center;gap:7px;padding:9px 18px;border-radius:11px;
+    font-size:13.5px;font-weight:700;color:#7B8883}
+  .topnav button.on{background:#fff;color:var(--brand);box-shadow:0 2px 8px rgba(30,42,39,.08)}
+  .topnav .ico{width:17px;height:17px}
+  .topnav .nb{display:inline-block;min-width:16px;height:16px;border-radius:999px;background:var(--danger);
+    color:#fff;font-size:9.5px;line-height:16px;text-align:center;padding:0 4px}
+  .top-right{margin-left:auto}
+  .statusbar{max-width:1240px;margin:0 auto;width:100%;padding:0 30px 12px}
+  .tabbar{display:none}
+
+  .view{max-width:1240px;margin:0 auto;padding:22px 28px 40px;
+    scrollbar-width:thin;scrollbar-color:rgba(30,42,39,.22) transparent}
+  .view::-webkit-scrollbar{display:block;width:9px}
+  .view::-webkit-scrollbar-thumb{background:rgba(30,42,39,.16);border-radius:9px;
+    border:2px solid transparent;background-clip:content-box}
+  .view::-webkit-scrollbar-track{background:transparent}
+  .view.on[data-view="elder"],.view.on[data-view="family"]{display:grid;gap:16px;align-content:start;align-items:start}
+  .view.on[data-view="elder"]{grid-template-columns:minmax(0,1.08fr) minmax(0,.92fr)}
+  .view.on[data-view="family"]{grid-template-columns:minmax(0,1.16fr) minmax(0,.84fr)}
+  .view .card{margin-bottom:0}
+  .view > .hint{grid-column:1/-1;margin:2px 0 0}
+  .hero{grid-area:1/1/2/2}
+  .sos{grid-area:2/1/3/2;margin:0}
+  .voice-card{grid-area:1/2/3/3}
+  .med-card{grid-area:3/1/4/2}
+  .safe-card{grid-area:3/2/4/3}
+  .cam-card{grid-area:1/1/3/2}
+  .stat-grid{grid-area:1/2/2/3;margin:0}
+  .set-card{grid-area:2/2/3/3}
+  .push-card{grid-area:3/1/4/3}
+  .push-card #pushList{display:grid;grid-template-columns:1fr 1fr;gap:0 26px;align-items:start}
+  .push-card #pushList .push:nth-child(-n+2){border-top:0;padding-top:2px}
+  .cam{aspect-ratio:16/10}
+  .hero-copy p{min-height:0}
+
+  .toast-wrap{bottom:26px}
+  .sheet-root .sheet{left:50%;right:auto;width:min(560px,92vw);bottom:26px;border-radius:26px;
+    transform:translate(-50%,120%)}
+  .sheet-root.open .sheet{transform:translate(-50%,0)}
+  .drawer{width:min(560px,100%)}
+  .drawer-head{padding:18px 20px 14px}
+  .drawer-body{padding:16px 20px 28px}
+}
+</style>
+</head>
+<body>
+
+<svg style="position:absolute;width:0;height:0;overflow:hidden" aria-hidden="true">
+  <symbol id="i-phone" viewBox="0 0 24 24"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1 1 .4 1.9.7 2.8a2 2 0 0 1-.5 2.1L8.1 9.9a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.8.7a2 2 0 0 1 1.7 2z"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="2" width="6" height="11" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/></symbol>
+  <symbol id="i-cam" viewBox="0 0 24 24"><path d="M23 7l-7 5 7 5V7z"/><rect x="1" y="5" width="15" height="14" rx="2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><path d="M9 12l2 2 4-4"/></symbol>
+  <symbol id="i-cpu" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><rect x="9" y="9" width="6" height="6"/><path d="M9 2v2M15 2v2M9 20v2M15 20v2M2 9h2M2 15h2M20 9h2M20 15h2"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></symbol>
+  <symbol id="i-activity" viewBox="0 0 24 24"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></symbol>
+  <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21H3z"/><path d="M9 21v-7h6v7"/></symbol>
+  <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3"/><path d="M1 14h6M9 8h6M17 16h6"/></symbol>
+  <symbol id="i-cloud" viewBox="0 0 24 24"><path d="M12 16V7M8 11l4-4 4 4"/><path d="M20 16.5A4.5 4.5 0 0 0 17.5 8h-1.3A6 6 0 0 0 4.6 10.8 4 4 0 0 0 5 18.5"/></symbol>
+  <symbol id="i-alert" viewBox="0 0 24 24"><path d="M10.3 3.9L1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/></symbol>
+  <symbol id="i-check" viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/></symbol>
+  <symbol id="i-wifi" viewBox="0 0 24 24"><path d="M2 8.8a16 16 0 0 1 20 0M5 12.5a11 11 0 0 1 14 0M8.5 16.3a6 6 0 0 1 7 0"/><path d="M12 20h.01"/></symbol>
+  <symbol id="i-pill" viewBox="0 0 24 24"><path d="M10.5 20.5L3.5 13.5a5 5 0 0 1 7-7l7 7a5 5 0 0 1-7 7z"/><path d="M8.5 8.5l7 7"/></symbol>
+  <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M3 12h4l2-5 3 10 2-5h7"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></symbol>
+  <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/></symbol>
+  <symbol id="i-rotate" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></symbol>
+  <symbol id="i-expand" viewBox="0 0 24 24"><path d="M8 3H5a2 2 0 0 0-2 2v3M16 3h3a2 2 0 0 1 2 2v3M8 21H5a2 2 0 0 1-2-2v-3M16 21h3a2 2 0 0 0 2-2v-3"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M18 6L6 18M6 6l12 12"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">安</div>
+      <div>
+        <b>小安陪护</b>
+        <small id="roleLabel">老人端 · 陪伴与守护</small>
+      </div>
+    </div>
+    <nav class="topnav">
+      <button class="on" data-tab="elder"><svg class="ico"><use href="#i-home"/></svg>陪伴</button>
+      <button data-tab="family"><svg class="ico"><use href="#i-shield"/></svg>守护<span class="nb" hidden>2</span></button>
+    </nav>
+    <div class="top-right">
+      <button class="ghost-btn" id="btnAdmin"><svg class="ico"><use href="#i-sliders"/></svg>后台</button>
+      <button class="ghost-btn" id="btnAbout">功能说明</button>
+    </div>
+  </header>
+
+  <div class="statusbar">
+    <span class="dot" id="netDot"></span>
+    <span id="netText">家庭 Wi-Fi 已连接</span>
+    <span class="sep"></span>
+    <span class="battery"><i id="batFill"></i></span>
+    <span id="batText">82%</span>
+    <span class="spacer"></span>
+    <span id="clockText">12:03</span>
+  </div>
+
+  <main class="views">
+
+    <!-- ================= 老人端 ================= -->
+    <section class="view on" data-view="elder">
+      <div class="card hero">
+        <div class="avatar">
+          <span class="ring"></span><span class="ring r2"></span>
+          <div class="bot"><span class="antenna"></span><span class="eye"></span><span class="eye"></span></div>
+        </div>
+        <div class="hero-copy">
+          <h1 id="greet">下午好，李奶奶</h1>
+          <p id="robotSay">小安在呢，有事喊我就行。</p>
+          <button class="mini-btn" id="btnSpeak">
+            <svg class="ico"><use href="#i-speaker"/></svg>播放状态播报
+          </button>
+        </div>
+      </div>
+
+      <button class="sos" id="btnSOS">
+        <svg class="ico"><use href="#i-phone"/></svg>
+        <b>紧急呼叫</b>
+        <small>按一下，5 秒接通女儿</small>
+      </button>
+
+      <div class="card med-card">
+        <div class="card-head">
+          <div class="ico-wrap amber"><svg class="ico"><use href="#i-pill"/></svg></div>
+          <div class="txt"><b>用药提醒</b><small id="medCount">今日 3 次 · 已服 1 次</small></div>
+          <span class="chip warn" id="medNext">下次 12:30</span>
+        </div>
+        <ul class="med-list" id="medList"></ul>
+        <div class="hint">到点机器人会出声提醒，没确认会再提醒一次并通知家属。</div>
+      </div>
+
+      <div class="card voice-card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-mic"/></svg></div>
+          <div class="txt"><b>语音陪伴</b><small>按住说话，也可以直接喊「小安」</small></div>
+        </div>
+        <div class="chips" id="voiceChips">
+          <button class="on" data-dialect="普通话">普通话</button>
+          <button data-dialect="四川话">四川话</button>
+          <button data-dialect="粤语">粤语</button>
+        </div>
+        <p class="said" id="voiceReply">试着说：“打电话给女儿”</p>
+        <div class="mic-wrap">
+          <button class="mic" id="btnMic" aria-label="语音输入">
+            <svg class="ico"><use href="#i-mic"/></svg>
+          </button>
+          <div class="wave" id="wave"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <div class="chips" id="quickCmds" style="margin-top:12px">
+          <button data-cmd="打电话给女儿">打电话给女儿</button>
+          <button data-cmd="我有点头晕">我有点头晕</button>
+          <button data-cmd="今天吃什么药">今天吃什么药</button>
+          <button data-cmd="放段京剧">放段京剧</button>
+          <button data-cmd="开灯">开灯</button>
+        </div>
+      </div>
+
+      <div class="card safe-card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-shield"/></svg></div>
+          <div class="txt"><b>安全守护</b><small>全天候运行，不用老人操作</small></div>
+        </div>
+        <div class="row">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-pulse"/></svg></div>
+          <div class="row-main"><b>跌倒监测</b><small>毫米波雷达 · 卫生间已加装</small></div>
+          <span class="chip ok" id="fallChip">运行中</span>
+        </div>
+        <div class="row">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-activity"/></svg></div>
+          <div class="row-main"><b>室内活动</b><small id="moveText">今天 12 次 · 最近 3 分钟前</small></div>
+          <span class="chip ok">正常</span>
+        </div>
+        <div class="row">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-moon"/></svg></div>
+          <div class="row-main"><b>夜间看护</b><small>22:00 – 06:00 起夜提醒</small></div>
+          <span class="chip ok">已开启</span>
+        </div>
+        <div class="hint">以上数据来自机身传感器，断网时会本地缓存，联网后自动补传。</div>
+      </div>
+    </section>
+
+    <!-- ================= 家属端 ================= -->
+    <section class="view" data-view="family">
+      <div class="card cam-card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-cam"/></svg></div>
+          <div class="txt"><b>远程看护</b><small>客厅 · 画面仅家属账号可见</small></div>
+          <span class="chip ok">在线</span>
+        </div>
+        <div class="cam" id="cam">
+          <div class="scene">
+            <div class="wall"></div><div class="floor"></div>
+            <div class="win"></div><div class="bed"></div><div class="plant"></div>
+            <div class="figure" id="figure"></div>
+          </div>
+          <div class="scan"></div>
+          <div class="cam-badges">
+            <span class="badge live"><i></i>实时</span>
+            <span class="badge" id="btnIR">夜视</span>
+            <span class="badge" id="camTime">12:03:41</span>
+          </div>
+          <div class="cam-hint" id="camHint">1080P · 端到端加密 · 延迟 0.8s</div>
+        </div>
+        <div class="cam-actions">
+          <button class="talk" id="btnTalk"><svg class="ico"><use href="#i-mic"/></svg>按住对讲</button>
+          <button id="btnSnap">截图</button>
+          <button id="btnPlay">回放</button>
+        </div>
+      </div>
+
+      <div class="stat-grid">
+        <div class="stat"><small>设备状态</small><b id="stOnline">在线<em>已连接</em></b></div>
+        <div class="stat"><small>剩余电量</small><b id="stBat">82<em>%</em></b></div>
+        <div class="stat"><small>今日活动</small><b id="stMove">12<em>次</em></b></div>
+        <div class="stat"><small>环境噪音</small><b id="stNoise">38<em>dB</em></b></div>
+      </div>
+
+      <div class="card push-card">
+        <div class="card-head">
+          <div class="ico-wrap red"><svg class="ico"><use href="#i-bell"/></svg></div>
+          <div class="txt"><b>消息推送</b><small>重要事件会同时打电话通知</small></div>
+          <span class="chip bad" id="pushCount">2 条未读</span>
+        </div>
+        <div id="pushList"></div>
+      </div>
+
+      <div class="card set-card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-sliders"/></svg></div>
+          <div class="txt"><b>看护设置</b><small>改动实时生效</small></div>
+        </div>
+        <div class="row">
+          <div class="row-main"><b>跌倒监测</b><small>检测到后 8 秒未取消即报警</small></div>
+          <label class="switch"><input type="checkbox" id="swFall" checked><span></span></label>
+        </div>
+        <div class="row">
+          <div class="row-main"><b>用药提醒</b><small>到点语音提醒 + 未确认二次提醒</small></div>
+          <label class="switch"><input type="checkbox" id="swMed" checked><span></span></label>
+        </div>
+        <div class="row">
+          <div class="row-main"><b>夜间起夜灯</b><small>下床自动亮小夜灯</small></div>
+          <label class="switch"><input type="checkbox" id="swNight" checked><span></span></label>
+        </div>
+        <div class="row">
+          <div class="row-main"><b>异常电话通知</b><small>跌倒 / 断网 超时会直接打电话</small></div>
+          <label class="switch"><input type="checkbox" id="swCall" checked><span></span></label>
+        </div>
+      </div>
+      <p class="hint">家属端即为手机 APP 原型：以上画面、指标、消息均为模拟数据。</p>
+    </section>
+
+    <!-- ================= 后台抽屉 ================= -->
+    <div class="drawer-root" id="drawerRoot">
+      <div class="drawer-mask" id="drawerMask"></div>
+      <aside class="drawer" role="dialog" aria-label="后台与运维">
+        <div class="drawer-head">
+          <div class="txt">
+            <b>后台与运维</b>
+            <small>日志 · 告警存档 · 参数调试 · OTA · 演示控制台</small>
+          </div>
+          <button class="icon-btn" id="drawerClose" aria-label="关闭后台">
+            <svg class="ico" style="width:16px;height:16px"><use href="#i-x"/></svg>
+          </button>
+        </div>
+        <div class="drawer-body" id="drawerBody">
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-cpu"/></svg></div>
+          <div class="txt"><b>设备信息</b><small>运维 / 售后可见，老人端不展示</small></div>
+          <span class="chip ok">健康</span>
+        </div>
+        <div class="dev-grid">
+          <div><span>设备编号</span><b>XA-2024-0837</b></div>
+          <div><span>固件版本</span><b id="fwText">v2.4.1</b></div>
+          <div><span>在线时长</span><b>18 天 6 小时</b></div>
+          <div><span>信号强度</span><b>-61 dBm</b></div>
+          <div><span>内存占用</span><b>41%</b></div>
+          <div><span>绑定家属</span><b>2 人</b></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-activity"/></svg></div>
+          <div class="txt"><b>运行日志</b><small>实时 · 保留 30 天</small></div>
+          <button class="chip" id="btnClearLog">清屏</button>
+        </div>
+        <div class="logs" id="logBox"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap red"><svg class="ico"><use href="#i-alert"/></svg></div>
+          <div class="txt"><b>告警存档</b><small>含未上报成功的本地缓存事件</small></div>
+        </div>
+        <div id="alarmList"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-sliders"/></svg></div>
+          <div class="txt"><b>远程参数调试</b><small>改完下发到设备，无需上门</small></div>
+        </div>
+        <div class="slider-row">
+          <label>跌倒灵敏度</label>
+          <input type="range" id="rngFall" min="0" max="100" value="72">
+          <output id="outFall">72</output>
+        </div>
+        <div class="slider-row">
+          <label>语音音量</label>
+          <input type="range" id="rngVol" min="0" max="100" value="60">
+          <output id="outVol">60</output>
+        </div>
+        <div class="slider-row">
+          <label>提醒提前量</label>
+          <input type="range" id="rngPre" min="0" max="30" value="10">
+          <output id="outPre">10 分</output>
+        </div>
+        <div class="ota-row">
+          <div class="grow" id="otaMsg">参数已同步 · 上次下发 2 小时前</div>
+          <button class="btn-sm" id="btnPushParam">下发</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap"><svg class="ico"><use href="#i-cloud"/></svg></div>
+          <div class="txt"><b>OTA 固件升级</b><small>在线升级，不用寄回</small></div>
+        </div>
+        <div class="bar"><i id="otaBar"></i></div>
+        <div class="ota-row">
+          <div class="grow" id="otaText">当前 v2.4.1 · 可升级到 v2.5.0（新增方言包）</div>
+          <button class="btn-sm" id="btnOTA">一键升级</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-head">
+          <div class="ico-wrap red"><svg class="ico"><use href="#i-bell"/></svg></div>
+          <div class="txt"><b>演示控制台</b><small>课堂演示用 · 触发各类真实事件</small></div>
+        </div>
+        <div class="demo-grid">
+          <button data-demo="fall">触发跌倒告警<small>老人端 + 家属端 + 运维台</small></button>
+          <button data-demo="med">忘记服药提醒<small>语音提醒 + 家属推送</small></button>
+          <button data-demo="battery">低电量 &amp; 自动回充<small>电量降到 9% 后回座</small></button>
+          <button data-demo="offline">网络断开 10 秒<small>本地缓存后自动补传</small></button>
+          <button data-demo="fault">设备故障上报<small>生成售后工单</small></button>
+          <button data-demo="voice">随机语音指令<small>模拟老人说话</small></button>
+        </div>
+        <div class="ota-row">
+          <div class="grow">演示乱套了？直接复位所有模拟数据</div>
+          <button class="btn-sm grey" id="btnReset">复位</button>
+        </div>
+      </div>
+
+      <p class="hint">本页面为纯前端原型：不含真实硬件、摄像头与后端接口，所有数据均为本地模拟，刷新即重置。</p>
+        </div>
+      </aside>
+    </div>
+  </main>
+
+  <nav class="tabbar">
+    <button class="on" data-tab="elder">
+      <svg class="ico"><use href="#i-home"/></svg>陪伴
+    </button>
+    <button data-tab="family">
+      <svg class="ico"><use href="#i-shield"/></svg>守护
+      <span class="nb" hidden>2</span>
+    </button>
+  </nav>
+
+  <div class="toast-wrap" id="toastWrap"></div>
+  <div class="sheet-root" id="sheetRoot"></div>
+</div>
+
+<script>
+(function(){
+  'use strict';
+  const $ = (s,r=document)=>r.querySelector(s);
+  const $$ = (s,r=document)=>Array.from(r.querySelectorAll(s));
+  const pad = n=>String(n).padStart(2,'0');
+  const hhmm = d=>pad(d.getHours())+':'+pad(d.getMinutes());
+  const hhmmss = d=>hhmm(d)+':'+pad(d.getSeconds());
+  const sleep = ms=>new Promise(r=>setTimeout(r,ms));
+
+  /* ---------------- 状态 ---------------- */
+  const S = {
+    tab:'elder',
+    online:true,
+    battery:82,
+    charging:false,
+    cached:0,
+    fw:'v2.4.1',
+    dialect:'普通话',
+    unread:2,
+    meds:[
+      {id:1,time:'08:00',name:'氨氯地平',dose:'1 片 · 饭后',taken:true},
+      {id:2,time:'12:30',name:'二甲双胍',dose:'1 片 · 饭后',taken:false},
+      {id:3,time:'20:00',name:'阿托伐他汀',dose:'1 片 · 睡前',taken:false}
+    ],
+    pushes:[
+      {t:'09:12',type:'ok',title:'已按时服药',body:'李奶奶 08:00 的降压药已确认服用'},
+      {t:'07:38',type:'bad',title:'起床未检测到活动',body:'6:50 起床后 40 分钟无移动，已自动语音确认，老人应答正常'}
+    ],
+    alarms:[
+      {time:'昨天 21:40',name:'夜间异常离床',level:'中',status:'已处理'},
+      {time:'10-12 07:38',name:'久未活动提醒',level:'低',status:'已关闭'}
+    ],
+    logs:[],
+    cfg:{fall:72,vol:60,pre:10},
+    timers:{},
+    otaRunning:false,
+    micBusy:false
+  };
+
+  /* ---------------- 工具 ---------------- */
+  function toast(msg,kind){
+    const w = $('#toastWrap');
+    const el = document.createElement('div');
+    el.className = 'toast' + (kind ? ' '+kind : '');
+    el.textContent = msg;
+    w.appendChild(el);
+    setTimeout(()=>{ el.style.transition='opacity .3s,transform .3s'; el.style.opacity='0'; el.style.transform='translateY(-6px)'; },2400);
+    setTimeout(()=>el.remove(),2750);
+  }
+
+  function addLog(level,msg){
+    S.logs.unshift({t:hhmmss(new Date()),level,msg});
+    if(S.logs.length>150) S.logs.pop();
+    renderLogs();
+  }
+
+  function renderLogs(){
+    const box = $('#logBox');
+    if(!box) return;
+    box.innerHTML = S.logs.map(l=>
+      '<div><span class="t">'+l.t+'</span><span class="lv-'+l.level+'">'+l.msg+'</span></div>'
+    ).join('') || '<div class="lv-info">日志收集中…</div>';
+    box.scrollTop = 0;
+  }
+
+  function addPush(o){
+    S.pushes.unshift(o);
+    if(S.pushes.length>12) S.pushes.pop();
+    if(S.tab!=='family') S.unread++;
+    renderPushes();
+  }
+
+  function renderPushes(){
+    const list = $('#pushList');
+    if(!list) return;
+    const icon = {bad:'i-alert',warn:'i-pill',ok:'i-check'};
+    list.innerHTML = S.pushes.map(p=>
+      '<div class="push">'+
+        '<div class="pi '+(p.type||'ok')+'"><svg class="ico"><use href="#'+(icon[p.type]||'i-bell')+'"/></svg></div>'+
+        '<div class="push-main"><b>'+p.title+'</b><p>'+p.body+'</p></div>'+
+        '<time>'+p.t+'</time>'+
+      '</div>'
+    ).join('');
+    $('#pushCount').textContent = (S.unread>0? S.unread+' 条未读' : '全部已读');
+    $('#pushCount').className = 'chip ' + (S.unread>0?'bad':'ok');
+    $$('.nb').forEach(b=>{ b.hidden = S.unread<=0; b.textContent = S.unread; });
+  }
+
+  function addAlarm(o){
+    S.alarms.unshift({time:o.time||hhmm(new Date()),name:o.name,level:o.level||'高',status:o.status||'已通知家属'});
+    if(S.alarms.length>10) S.alarms.pop();
+    renderAlarms();
+  }
+
+  function renderAlarms(){
+    const box = $('#alarmList');
+    if(!box) return;
+    const cls = {'高':'bad','中':'warn','低':''};
+    box.innerHTML = S.alarms.map(a=>
+      '<div class="alarm"><span class="dot '+(a.level==='高'?'bad':'')+'"></span>'+
+      '<b>'+a.name+'</b><span class="chip '+(cls[a.level]||'')+'">'+a.level+'风险</span>'+
+      '<time>'+a.time+' · '+a.status+'</time></div>'
+    ).join('');
+  }
+
+  function renderStatus(){
+    const dot = $('#netDot'), net = $('#netText');
+    dot.className = 'dot' + (S.online?'':' bad');
+    net.textContent = S.online ? '家庭 Wi-Fi 已连接' : '网络已断开 · 告警转本地缓存';
+    const fill = $('#batFill');
+    fill.style.width = Math.max(6,S.battery)+'%';
+    fill.className = S.battery<20 ? 'low' : '';
+    $('#batText').textContent = S.battery + '%' + (S.charging?' · 充电中':'');
+    $('#stBat').innerHTML = S.battery + '<em>%</em>';
+    $('#stOnline').innerHTML = S.online ? '在线<em>已连接</em>' : '离线<em>缓存中</em>';
+    $('#stNoise').innerHTML = (S.online?38:0) + '<em>dB</em>';
+  }
+
+  function renderMeds(){
+    const list = $('#medList');
+    const next = S.meds.find(m=>!m.taken);
+    list.innerHTML = S.meds.map(m=>
+      '<li class="med '+(m.taken?'done':'')+'">'+
+        '<span class="med-time">'+m.time+'</span>'+
+        '<div class="med-main"><b>'+m.name+'</b><small>'+m.dose+'</small></div>'+
+        (m.taken ? '<span class="chip ok">已服用</span>'
+                 : '<button class="med-btn" data-med="'+m.id+'">确认服用</button>')+
+      '</li>'
+    ).join('');
+    $$('[data-med]',list).forEach(b=>b.onclick=()=>takeMed(+b.dataset.med));
+    $('#medCount').textContent = '今日 '+S.meds.length+' 次 · 已服 '+S.meds.filter(m=>m.taken).length+' 次';
+    const chip = $('#medNext');
+    chip.textContent = next ? '下次 '+next.time : '今日已完成';
+    chip.className = 'chip ' + (next?'warn':'ok');
+  }
+
+  function takeMed(id){
+    const m = S.meds.find(x=>x.id===id);
+    if(!m || m.taken) return;
+    m.taken = true;
+    renderMeds();
+    addLog('ok','[用药提醒] '+m.time+' '+m.name+' 已确认服用');
+    addPush({t:hhmm(new Date()),type:'ok',title:'已按时服药',body:'李奶奶 '+m.time+' 的'+m.name+'已确认服用'});
+    toast(m.name+' 已记录，真棒','ok');
+    speak('好的，'+m.name+'已经记上了，下次提醒是'+(S.meds.find(x=>!x.taken)?.time||'明天早上八点')+'。');
+  }
+
+  /* ---------------- 语音 ---------------- */
+  let voiceOn = true;
+  function speak(text){
+    if(!voiceOn || !('speechSynthesis' in window)) return;
+    try{
+      speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'zh-CN'; u.rate = .95; u.pitch = 1.05;
+      speechSynthesis.speak(u);
+    }catch(e){}
+  }
+  const LINES = {
+    '普通话':{
+      hello:'李奶奶，有事随时叫我，我一直在。',
+      listen:'我在听，您说。'
+    },
+    '四川话':{
+      hello:'李奶奶，有啥子事就喊我哈，我一直在这儿。',
+      listen:'要得，您说嘛。'
+    },
+    '粤语':{
+      hello:'李婆婆，有事就叫我啦，我一直喺度。',
+      listen:'好呀，你讲啦。'
+    }
+  };
+  function say(text){
+    const el = $('#voiceReply');
+    el.classList.add('typing');
+    el.textContent = '正在思考…';
+    setTimeout(()=>{
+      el.classList.remove('typing');
+      el.textContent = text;
+      speak(text);
+    }, 420);
+  }
+  const REPLIES = {
+    '打电话给女儿':()=>{ openCall('女儿 王女士'); return '这就帮你打给女儿，别着急。'; },
+    '我有点头晕':()=>{
+      addPush({t:hhmm(new Date()),type:'bad',title:'老人主诉头晕',body:'语音反馈“有点头晕”，建议家属回拨确认'});
+      addLog('warn','[语音交互] 老人主诉头晕，已推送家属并记录事件');
+      return '你先坐下别动，我已经告诉女儿了，她马上打给你。';
+    },
+    '今天吃什么药':()=>{
+      const next = S.meds.find(m=>!m.taken);
+      return next ? '今天还有两次药。下一次是'+next.time+'，吃'+next.name+'一片。' : '今天的药都吃完啦，真棒。';
+    },
+    '放段京剧':()=>'好嘞，给你放一段《贵妃醉酒》，声音调小一点。',
+    '开灯':()=>'客厅的灯打开啦。',
+    '今天天气':()=>'今天多云，二十三度，下午适合下楼走走。',
+    '我想女儿了':()=>{ return '我帮你发个语音给女儿，好不好？'; }
+  };
+  function runCmd(cmd){
+    const fn = REPLIES[cmd];
+    say(fn ? fn() : '我记住了，这就帮你办。');
+  }
+
+  /* ---------------- 浮层 ---------------- */
+  let sheetLocked = false;
+  function openSheet(opt){
+    const root = $('#sheetRoot');
+    sheetLocked = !!opt.locked;
+    const actions = (opt.actions||[]).map((a,i)=>
+      '<button class="btn '+(a.kind||'')+'" data-i="'+i+'">'+a.label+'</button>').join('');
+    root.innerHTML =
+      '<div class="mask"></div>'+
+      '<div class="sheet '+(opt.danger?'danger':'')+'">'+
+        '<div class="sheet-handle"></div>'+
+        (opt.title?'<h3>'+opt.title+'</h3>':'')+
+        '<div class="sheet-body">'+(opt.html||'')+'</div>'+
+        (actions?'<div class="sheet-actions">'+actions+'</div>':'')+
+      '</div>';
+    requestAnimationFrame(()=>root.classList.add('open'));
+    root.querySelector('.mask').onclick = ()=>{ if(!sheetLocked) closeSheet(); };
+    $$('.sheet-actions button',root).forEach(b=>{
+      b.onclick = ()=>{
+        const a = opt.actions[+b.dataset.i];
+        if(a && a.onClick) a.onClick(root);
+        if(!(a && a.keepOpen)) closeSheet();
+      };
+    });
+    return root;
+  }
+  function closeSheet(){
+    const root = $('#sheetRoot');
+    root.classList.remove('open');
+    setTimeout(()=>{ if(!root.classList.contains('open')) root.innerHTML=''; },320);
+  }
+
+  /* ---------------- 呼叫 ---------------- */
+  function openCall(name){
+    let sec = 0;
+    openSheet({
+      title:'语音通话',
+      locked:true,
+      html:'<div class="call-visual">'+
+        '<div class="ph"><svg class="ico"><use href="#i-phone"/></svg></div>'+
+        '<b>'+name+'</b>'+
+        '<small id="callState">正在接通…</small>'+
+      '</div>',
+      actions:[{label:'挂断',kind:'',onClick:()=>{
+        addLog('info','[通话] 与'+name+'通话结束，时长 '+sec+' 秒');
+        toast('通话已挂断');
+      }}]
+    });
+    addLog('info','[通话] 发起与'+name+'的语音通话');
+    const t1 = setTimeout(()=>{
+      const st = $('#callState'); if(!st) return;
+      st.textContent = '通话中 00:00';
+      S.timers.call = setInterval(()=>{
+        sec++;
+        const el = $('#callState');
+        if(!el){ clearInterval(S.timers.call); return; }
+        el.textContent = '通话中 00:'+pad(sec);
+      },1000);
+    },1800);
+    const root = $('#sheetRoot');
+    root.addEventListener('click',function once(ev){
+      if(ev.target.closest('[data-i]') || !root.classList.contains('open')){
+        clearInterval(S.timers.call); S.timers.call=null; clearTimeout(t1);
+        root.removeEventListener('click', once);
+      }
+    });
+  }
+
+  /* ---------------- 跌倒 ---------------- */
+  function triggerFall(){
+    if(S.timers.fall) return;
+    addLog('err','[跌倒检测] 雷达特征异常，疑似跌倒 · 已启动 8 秒确认');
+    addAlarm({name:'疑似跌倒（客厅）',level:'高',status:'确认中'});
+    addPush({t:hhmm(new Date()),type:'bad',title:'⚠ 检测到跌倒',body:'客厅区域疑似跌倒，8 秒未取消将自动通知家属'});
+    let left = 8;
+    const root = openSheet({
+      danger:true,
+      locked:true,
+      title:'检测到跌倒',
+      html:'<div class="fall-visual"><div class="radar"><span id="fallNum">8</span></div></div>'+
+           '<p class="count-line">客厅 · 毫米波雷达 + 声音复核</p>'+
+           '<div class="fall-tip" id="fallTip">8 秒内未取消，将自动联系女儿并同步社区值班室。</div>'+
+           '<div style="display:flex;align-items:center;gap:8px;margin-top:10px;font-size:12px;color:#6C7B76">'+
+             '<div class="wave on" style="height:16px"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>'+
+             '<span>正在语音确认：“李奶奶，您还好吗？”</span>'+
+           '</div>',
+      actions:[
+        {label:'我没事，取消',kind:'',onClick:()=>cancelFall()},
+        {label:'立即联系家属',kind:'bad',onClick:()=>escalateFall()}
+      ]
+    });
+    speak('李奶奶，您还好吗？需要我叫女儿吗？');
+    S.timers.fall = setInterval(()=>{
+      left--;
+      const n = $('#fallNum');
+      if(n) n.textContent = Math.max(0,left);
+      if(left<=0) escalateFall();
+    },1000);
+    function cleanup(){
+      clearInterval(S.timers.fall); S.timers.fall=null;
+    }
+    function cancelFall(){
+      cleanup();
+      addLog('info','[跌倒检测] 老人在确认期内取消，判定为非跌倒');
+      S.alarms[0].status='已取消';
+      renderAlarms();
+      closeSheet();
+      toast('已取消 · 本次不会打扰家属','ok');
+      speak('好，那我不打扰女儿了，您慢点走。');
+    }
+    function escalateFall(){
+      if(!S.timers.fall) return;
+      cleanup();
+      addLog('err','[跌倒检测] 确认超时，已通知家属并升级社区值班');
+      S.alarms[0].status='已通知家属+社区';
+      renderAlarms();
+      addPush({t:hhmm(new Date()),type:'bad',title:'跌倒告警已升级',body:'已电话通知女儿王女士，社区值班室已接单'});
+      const tip = $('#fallTip');
+      if(tip){ tip.style.background='#E4F0EB'; tip.style.color='#1D6B58';
+        tip.textContent='已联系女儿王女士（电话已接通），社区值班室已接单，预计 6 分钟上门。'; }
+      const n = $('#fallNum'); if(n) n.textContent='✓';
+      speak('已经给女儿打过电话了，社区的人马上上来。');
+      if(S.battery>20) setBattery(S.battery-1);
+      setTimeout(()=>{ if($('#sheetRoot').classList.contains('open')) closeSheet(); },4200);
+      addAlarm({name:'跌倒告警（已升级）',level:'高',status:'已通知家属+社区'});
+    }
+  }
+
+  /* ---------------- 电量 / 网络 ---------------- */
+  function setBattery(v, charging){
+    S.battery = Math.max(0,Math.min(100,Math.round(v)));
+    if(typeof charging==='boolean') S.charging = charging;
+    renderStatus();
+  }
+  function lowBatteryDemo(){
+    setBattery(9,false);
+    addLog('warn','[电源管理] 电量 9% 低于阈值，播报低电量提醒');
+    addPush({t:hhmm(new Date()),type:'warn',title:'电量不足 9%',body:'小安正在自动返回充电座'});
+    toast('电量 9%，正在自动返回充电座');
+    speak('我有点没电了，先回去充个电。');
+    if(S.timers.charge) return;
+    setTimeout(()=>{
+      if(S.timers.charge) return;
+      S.charging = true; renderStatus();
+      addLog('info','[电源管理] 已对接充电座，开始充电');
+      S.timers.charge = setInterval(()=>{
+        setBattery(S.battery+4,true);
+        if(S.battery>=100){
+          clearInterval(S.timers.charge); S.timers.charge=null;
+          setBattery(100,false);
+          addLog('ok','[电源管理] 充电完成，电量 100%');
+          toast('充电完成 · 电量 100%','ok');
+        }
+      },280);
+    },1800);
+  }
+  function setOnline(v){
+    if(v===S.online) return;
+    S.online = v;
+    renderStatus();
+    if(!v){
+      S.cached++;
+      addLog('warn','[网络] 连接中断，告警改存本地队列（第 '+S.cached+' 条）');
+      addPush({t:hhmm(new Date()),type:'warn',title:'网络中断已本地缓存',body:'网络恢复后将自动补传，不影响本地报警'});
+      toast('网络已断开 · 告警转本地缓存','bad');
+    }else{
+      const n = S.cached;
+      S.cached = 0;
+      addLog('ok','[网络] 已恢复，补传 '+n+' 条本地缓存事件');
+      toast('网络已恢复 · 已补传 '+n+' 条缓存告警','ok');
+    }
+  }
+
+  /* ---------------- 故障 / OTA / 参数 ---------------- */
+  function faultReport(){
+    addLog('err','[自检] 麦克风阵列 2 号通道信噪比异常，自动生成工单');
+    addPush({t:hhmm(new Date()),type:'bad',title:'设备自检异常',body:'麦克风 2 号通道异常，工单 R-2481 已派给售后'});
+    openSheet({
+      title:'故障已自动上报',
+      html:'<p><b>工单号：R-2481</b><br>设备：XA-2024-0837（客厅）</p>'+
+           '<p>故障描述：麦克风阵列 2 号通道信噪比低于阈值，远场识别可能变差。</p>'+
+           '<div class="note">处理方式：运维台可先远程调整增益；若无效，48 小时内安排上门更换麦克风模块，不影响跌倒与用药主功能。</div>',
+      actions:[{label:'知道了',kind:'primary'}]
+    });
+    toast('故障工单 R-2481 已提交售后','bad');
+  }
+  async function startOTA(){
+    if(S.otaRunning) return;
+    S.otaRunning = true;
+    const bar = $('#otaBar'), msg = $('#otaText'), btn = $('#btnOTA');
+    btn.textContent = '升级中…';
+    const steps = [12,28,46,63,79,92,100];
+    for(const p of steps){
+      bar.style.width = p+'%';
+      msg.textContent = '正在下载并写入固件… '+p+'%';
+      if(p===46) addLog('info','[OTA] 校验固件签名通过');
+      await sleep(520);
+    }
+    S.fw = 'v2.5.0';
+    $('#fwText').textContent = S.fw;
+    msg.textContent = '升级完成 · 当前 v2.5.0（新增粤语/四川话方言包）';
+    btn.textContent = '已是最新';
+    btn.disabled = true;
+    btn.style.opacity = .6;
+    S.otaRunning = false;
+    addLog('ok','[OTA] 升级成功，重启完成，当前 '+S.fw);
+    toast('固件已升级至 v2.5.0','ok');
+    addPush({t:hhmm(new Date()),type:'ok',title:'固件升级完成',body:'小安已升级到 v2.5.0，新增方言语音包'});
+  }
+
+  /* ---------------- 演示入口 ---------------- */
+  function medReminderDemo(){
+    const next = S.meds.find(m=>!m.taken);
+    if(!next){ toast('今天的药都吃完啦'); return; }
+    addLog('warn','[用药提醒] '+next.time+' 到点提醒 '+next.name+'，等待确认');
+    speak('该吃药了，'+next.time+'，'+next.name+'一片。');
+    openSheet({
+      title:'该吃药啦',
+      html:'<div style="display:flex;gap:12px;align-items:center;margin-bottom:8px">'+
+             '<div style="width:52px;height:52px;border-radius:16px;background:#FBEEE0;display:grid;place-items:center">'+
+               '<svg class="ico" style="width:24px;height:24px;color:#B26520"><use href="#i-pill"/></svg></div>'+
+             '<div><b style="font-size:15px">'+next.time+' · '+next.name+'</b>'+
+             '<p style="margin:2px 0 0;font-size:12px;color:#6C7B76">'+next.dose+'</p></div></div>'+
+           '<p class="note" style="margin-top:8px">'+next.time+' 已语音提醒 2 次，若 10 分钟内未确认，将推送家属。</p>',
+      actions:[
+        {label:'稍后提醒',kind:'',onClick:()=>{ toast('10 分钟后再提醒'); addLog('info','[用药提醒] 老人选择稍后提醒，推迟 10 分钟'); }},
+        {label:'已服用',kind:'primary',onClick:()=>takeMed(next.id)}
+      ]
+    });
+  }
+
+  function openAbout(){
+    const FEATURES = [
+      ['主功能','核心价值 · 用户可直接感知',[
+        ['跌倒监测与紧急报警','老人端红色呼叫键 / 演示触发'],
+        ['用药健康定时提醒','用药卡片 + 到点弹窗'],
+        ['语音情感陪伴交互','麦克风 + 指令快捷词'],
+        ['远程室内画面查看与家属对讲','实时画面 + 按住对讲']
+      ]],
+      ['支撑功能','不直接服务，但主功能靠它才不误报',[
+        ['室内人体移动检测','家属端活动统计 + 画面人影'],
+        ['低电量提醒 + 自动回充','状态栏电量 + 回座演示'],
+        ['网络断开本地缓存告警','断网提示 + 恢复后补传'],
+        ['语音采集环境声光降噪','家属端噪音值 / 日志']
+      ]],
+      ['交互功能','老人、家属与机器人的全部入口',[
+        ['方言语音指令控制','普通话 / 四川话 / 粤语'],
+        ['机身实体一键紧急呼叫','老人端底部大按钮'],
+        ['子女手机 APP 消息推送','家属端消息列表 + 角标'],
+        ['设备状态语音播报','浏览器语音合成播报']
+      ]],
+      ['隐性功能','老人无感，面向运维与售后',[
+        ['设备运行日志记录','运维台实时日志流'],
+        ['告警事件存档','告警列表（含取消记录）'],
+        ['设备故障自动上报','一键生成工单 R-2481'],
+        ['远程参数调试','三个滑杆 + 下发'],
+        ['OTA 固件在线升级','进度条升级 v2.5.0']
+      ]]
+    ];
+    const html = FEATURES.map(f=>
+      '<div class="about-sec"><h4><i></i>'+f[0]+'<em>'+f[1]+'</em></h4>'+
+      f[2].map(x=>'<div class="about-item"><b>'+x[0]+'</b><span>'+x[1]+'</span></div>').join('')+
+      '</div>').join('') +
+      '<div class="note">纯前端交互原型：硬件（雷达、摄像头、麦克风）、后端与推送均为本地模拟，用于课堂演示操作流程与信息架构。</div>';
+    openSheet({title:'功能矩阵',html,actions:[{label:'关闭',kind:'primary'}]});
+  }
+
+  /* ---------------- 绑定 ---------------- */
+  function bind(){
+    $$('[data-tab]').forEach(b=>{
+      b.onclick = ()=> switchTab(b.dataset.tab);
+    });
+    $('#btnAdmin').onclick = ()=>{
+      const d = $('#drawerRoot');
+      d.classList.contains('open') ? closeDrawer() : openDrawer();
+    };
+    $('#drawerClose').onclick = closeDrawer;
+    $('#drawerMask').onclick = closeDrawer;
+    document.addEventListener('keydown', e=>{ if(e.key==='Escape'){ closeDrawer(); closeSheet(); } });
+    $('#btnAbout').onclick = openAbout;
+    $('#btnSOS').onclick = ()=>{
+      navigator.vibrate && navigator.vibrate(40);
+      addLog('err','[紧急呼叫] 机身实体键按下，启动家属呼叫');
+      openCall('女儿 王女士');
+    };
+    $('#btnSpeak').onclick = ()=>{
+      const text = '现在电量' + S.battery + '%，' + (S.online?'网络已连接':'网络已断开') +
+        '，室内活动正常，下一次用药是' + (S.meds.find(m=>!m.taken)?.time || '明天早上八点') + '。';
+      $('#robotSay').textContent = text;
+      speak(text);
+      addLog('info','[语音播报] 已播报设备状态');
+    };
+
+    $('#btnMic').onclick = ()=>{
+      if(S.micBusy) return;
+      S.micBusy = true;
+      const mic = $('#btnMic'), wave = $('#wave'), out = $('#voiceReply');
+      mic.classList.add('on'); wave.classList.add('on');
+      out.classList.remove('typing');
+      out.textContent = '正在听…';
+      setTimeout(()=>{
+        mic.classList.remove('on'); wave.classList.remove('on');
+        S.micBusy = false;
+        const cmds = Object.keys(REPLIES);
+        runCmd(cmds[Math.floor(Math.random()*cmds.length)]);
+      },1700);
+    };
+
+    $$('#quickCmds [data-cmd]').forEach(b=>b.onclick=()=>runCmd(b.dataset.cmd));
+    $$('#voiceChips [data-dialect]').forEach(b=>{
+      b.onclick = ()=>{
+        $$('#voiceChips [data-dialect]').forEach(x=>x.classList.remove('on'));
+        b.classList.add('on');
+        S.dialect = b.dataset.dialect;
+        const hello = LINES[S.dialect].hello;
+        $('#robotSay').textContent = hello;
+        $('#voiceReply').textContent = S.dialect + '语音包已切换，试着说句话吧。';
+        addLog('info','[语音] 方言模型切换为 '+S.dialect);
+        toast('已切换 '+S.dialect+' 语音包','ok');
+        speak(hello);
+      };
+    });
+
+    // 家属端
+    $('#btnTalk').addEventListener('pointerdown', e=>{
+      e.preventDefault();
+      const b = $('#btnTalk');
+      b.classList.add('on');
+      $('#camHint').textContent = '正在对讲 · 请说话…';
+      addLog('info','[对讲] 家属发起双向对讲');
+    });
+    ['pointerup','pointercancel','pointerleave'].forEach(ev=>{
+      $('#btnTalk').addEventListener(ev, ()=>{
+        const b = $('#btnTalk');
+        if(!b.classList.contains('on')) return;
+        b.classList.remove('on');
+        $('#camHint').textContent = '1080P · 端到端加密 · 延迟 0.8s';
+        toast('已发送语音：妈，药记得吃','ok');
+        addPush({t:hhmm(new Date()),type:'ok',title:'家属对讲已送达',body:'“妈，药记得吃，晚上我回来看你”'});
+        addLog('info','[对讲] 家属语音已下发，设备已播报 4 秒');
+        speak('女儿说，药记得吃，晚上回来看你。');
+      });
+    });
+    $('#btnSnap').onclick = ()=>{ toast('已截图保存到相册（模拟）'); addLog('info','[摄像头] 家属远端截图，已写入事件时间轴'); };
+    $('#btnPlay').onclick = ()=>{
+      openSheet({title:'事件回放',html:
+        '<p>按时间轴查看关键片段，无需一直盯着直播：</p>'+
+        '<div class="push"><div class="pi warn"><svg class="ico"><use href="#i-clock"/></svg></div><div class="push-main"><b>今天 12:30 起身取药</b><p>走动正常 · 时长 1 分 12 秒</p></div></div>'+
+        '<div class="push"><div class="pi ok"><svg class="ico"><use href="#i-clock"/></svg></div><div class="push-main"><b>今天 09:05 阳台浇花</b><p>走动正常 · 时长 6 分钟</p></div></div>'+
+        '<div class="push"><div class="pi bad"><svg class="ico"><use href="#i-clock"/></svg></div><div class="push-main"><b>昨天 21:40 夜间离床</b><p>已开小夜灯 · 已提醒家属</p></div></div>',
+        actions:[{label:'关闭',kind:'primary'}]});
+    };
+    $('#btnIR').onclick = ()=>{
+      $('#cam').classList.toggle('ir');
+      const on = $('#cam').classList.contains('ir');
+      $('#btnIR').textContent = on ? '夜间' : '夜视';
+      toast(on?'已切换夜间增强画面':'已恢复彩画面');
+    };
+    $$('#swFall,#swMed,#swNight,#swCall').forEach(sw=>{
+      sw.onchange = ()=>{
+        addLog('info','[看护设置] '+sw.id+' → '+(sw.checked?'开启':'关闭'));
+        toast(sw.checked?'已开启':'已关闭');
+      };
+    });
+
+    // 运维端
+    $('#btnPushParam').onclick = ()=>{
+      addLog('ok','[参数下发] 灵敏度 '+S.cfg.fall+' / 音量 '+S.cfg.vol+' / 提前 '+S.cfg.pre+' 分钟，设备已确认');
+      $('#otaMsg').textContent = '参数已下发 · '+hhmmss(new Date())+' 设备确认成功';
+      toast('参数已下发到设备','ok');
+    };
+    $('#btnOTA').onclick = startOTA;
+    $('#btnClearLog').onclick = ()=>{ S.logs=[]; renderLogs(); toast('日志已清屏'); };
+    $('#btnReset').onclick = ()=>location.reload();
+    $$('[data-demo]').forEach(b=>{
+      b.onclick = ()=>{
+        const k = b.dataset.demo;
+        if(k==='fall'){ closeDrawer(); triggerFall(); }
+        if(k==='med'){ closeDrawer(); medReminderDemo(); }
+        if(k==='battery') lowBatteryDemo();
+        if(k==='offline'){
+          if(!S.online){ toast('已经处于断网状态'); return; }
+          setOnline(false);
+          clearTimeout(S.timers.net);
+          S.timers.net = setTimeout(()=>setOnline(true), 10000);
+        }
+        if(k==='fault') faultReport();
+        if(k==='voice') runCmd(Object.keys(REPLIES)[Math.floor(Math.random()*REPLIES.length)]);
+      };
+    });
+    $$('.slider-row input[type=range]').forEach(r=>{
+      r.oninput = ()=>{
+        S.cfg.fall = +$('#rngFall').value;
+        S.cfg.vol = +$('#rngVol').value;
+        S.cfg.pre = +$('#rngPre').value;
+        $('#outFall').textContent = S.cfg.fall;
+        $('#outVol').textContent = S.cfg.vol;
+        $('#outPre').textContent = S.cfg.pre+' 分';
+      };
+    });
+  }
+
+  function openDrawer(){
+    const d = $('#drawerRoot');
+    if(!d || d.classList.contains('open')) return;
+    d.classList.add('open');
+    $('#drawerBody').scrollTop = 0;
+    addLog('info','[运维] 打开后台，拉取设备日志与告警存档');
+  }
+  function closeDrawer(){
+    const d = $('#drawerRoot');
+    if(d) d.classList.remove('open');
+  }
+
+  function switchTab(name){
+    if(!name || !$('.view[data-view="'+name+'"]')) return;
+    closeDrawer();
+    S.tab = name;
+    $$('.view').forEach(v=>v.classList.toggle('on', v.dataset.view===name));
+    $$('[data-tab]').forEach(b=>b.classList.toggle('on', b.dataset.tab===name));
+    const label = {elder:'老人端 · 陪伴与守护', family:'家属端 · 远程看护'};
+    $('#roleLabel').textContent = label[name] || '';
+    if(name==='family'){ S.unread = 0; renderPushes(); }
+  }
+
+  /* ---------------- 时钟 / 心跳 ---------------- */
+  function tickClock(){
+    const d = new Date();
+    $('#clockText').textContent = hhmm(d);
+    const h = d.getHours();
+    const g = h<6?'凌晨好':h<11?'早上好':h<14?'中午好':h<18?'下午好':'晚上好';
+    $('#greet').textContent = g+'，李奶奶';
+    const ct = $('#camTime');
+    if(ct) ct.textContent = hhmmss(d);
+  }
+
+  function heartbeat(){
+    if(!S.online) return;
+    addLog('info','[心跳] 电量 '+S.battery+'% · 信号 -61dBm · 内存 41% · 在线');
+    $('#stMove').innerHTML = (12 + Math.floor(Math.random()*3)) + '<em>次</em>';
+  }
+
+  /* ---------------- 启动 ---------------- */
+  let booted = false;
+  function init(){
+    if(booted) return;
+    booted = true;
+    bind();
+    renderStatus();
+    renderMeds();
+    renderPushes();
+    renderAlarms();
+    $$('.slider-row input[type=range]').forEach(r=>{ r.oninput(); });
+    addLog('ok','[系统] 小安陪护 v2.4.1 启动完成，自检通过');
+    addLog('info','[网络] 家庭 Wi-Fi 已连接 · 上行 12.4 Mbps');
+    addLog('info','[跌倒检测] 毫米波雷达上报正常，灵敏度 72');
+    tickClock();
+    setInterval(tickClock, 1000);
+    setInterval(heartbeat, 12000);
+
+    // 画面人影移动
+    const fig = $('#figure');
+    setInterval(()=>{
+      if(!fig || $('#cam').classList.contains('ir')) return;
+      if(Math.random()<.55){
+        fig.style.left = (30 + Math.random()*46) + '%';
+      }
+    }, 4200);
+
+    setTimeout(()=>toast('演示提示：点右上角「后台」可触发跌倒 / 断网 / 低电量等事件'), 1400);
+    setTimeout(()=>addLog('info','[活动检测] 客厅检测到人体移动，已刷新「今日活动」'), 3200);
+  }
+
+  document.addEventListener('DOMContentLoaded', init);
+  init();
+})();
+</script>
+</body>
+</html>
